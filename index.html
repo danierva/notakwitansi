@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Pembuat Nota, Struk & Kwitansi Siap Cetak</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter untuk UI & Nota, JetBrains Mono untuk Struk Kasir, Times/Serif untuk Kwitansi Klasik -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .font-receipt {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .font-kwitansi {
+            font-family: 'Times New Roman', 'Libre Baskerville', Georgia, serif;
+        }
+        .font-kwitansi-sans {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        
+        /* Custom Scrollbar untuk panel editor */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Garis putus-putus realistis untuk struk kasir */
+        .receipt-dashed {
+            border-bottom: 1.5px dashed #334155;
+        }
+
+        /* Garis ganda khas kotak Terbilang Rp. pada Kwitansi */
+        .kwitansi-terbilang-box {
+            border-top: 2px solid #0f172a;
+            border-bottom: 4px double #0f172a;
+        }
+
+        /* Teks vertikal pada panel kiri Kwitansi */
+        .vertical-kwitansi-text {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+        }
+
+        /* Pengaturan Khusus Saat Dicetak (Print Mode) */
+        @media print {
+            @page {
+                margin: 0;
+                size: auto;
+            }
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body {
+                background: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            /* Sembunyikan semua elemen UI editor */
+            .no-print {
+                display: none !important;
+            }
+            /* Tampilkan hanya area kertas cetak */
+            #preview-wrapper {
+                position: static !important;
+                width: 100% !important;
+                height: auto !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: white !important;
+                overflow: visible !important;
+                display: block !important;
+            }
+            #printable-area {
+                box-shadow: none !important;
+                margin: 0 auto !important;
+                border: none !important;
+                max-width: 100% !important;
+            }
+            /* Penyesuaian ukuran spesifik saat print */
+            .print-receipt-58 {
+                width: 58mm !important;
+                padding: 2mm 3mm !important;
+                font-size: 10px !important;
+            }
+            .print-receipt-80 {
+                width: 80mm !important;
+                padding: 3mm 4mm !important;
+                font-size: 11px !important;
+            }
+            .print-nota-a4 {
+                width: 100% !important;
+                padding: 10mm 12mm !important;
+            }
+            .print-kwitansi {
+                width: 100% !important;
+                max-width: 210mm !important;
+                padding: 8mm 10mm !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print pointer-events-none"></div>
+
+    <!-- Modal Konfirmasi Reset / Transaksi Baru (Pengganti alert/confirm) -->
+    <div id="reset-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 transform transition-all">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">Buat Dokumen Baru?</h3>
+            </div>
+            <p class="text-sm text-slate-600 mb-6 leading-relaxed">
+                Isian transaksi/kwitansi saat ini akan direset ke data awal yang bersih, dan waktu diatur ke sekarang. <b>Profil toko/instansi Anda tetap tersimpan.</b>
+            </p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                    Batal
+                </button>
+                <button onclick="executeReset()" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+                    Ya, Buat Baru
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header / Top Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-receipt text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg text-slate-900 leading-tight">Nota, Struk & Kwitansi</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Cetak Struk Thermal, Nota Kontan & Kwitansi Resmi Instan</p>
+                </div>
+            </div>
+
+            <!-- Kontrol Utama di Header -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="openResetModal()" class="px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition flex items-center gap-2" title="Kosongkan isian untuk dokumen baru">
+                    <i class="fa-solid fa-file-circle-plus text-slate-600"></i>
+                    <span class="hidden md:inline">Dokumen Baru</span>
+                </button>
+                <button onclick="printDocument()" class="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm hover:shadow transition flex items-center gap-2">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Cetak / Print</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace: Split Screen (Kiri: Form Editor, Kanan: Live Preview) -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto flex flex-col lg:flex-row">
+        
+        <!-- PANEL KIRI: FORM INPUT & PENGATURAN (Disembunyikan saat Print) -->
+        <section class="w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-slate-200 p-4 sm:p-6 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto no-print space-y-6">
+            
+            <!-- 1. Pilihan Mode Cetak (3 Tab: Struk Kasir, Nota Kontan, Kwitansi) -->
+            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">1. Pilih Jenis Dokumen Cetak</label>
+                
+                <!-- Toggle 3 Tab -->
+                <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-200/70 rounded-xl">
+                    <button type="button" id="btn-mode-struk" onclick="setMode('struk')" class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-white text-blue-600 shadow-sm">
+                        <i class="fa-solid fa-scroll"></i>
+                        <span>Struk Kasir</span>
+                    </button>
+                    <button type="button" id="btn-mode-nota" onclick="setMode('nota')" class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-file-invoice"></i>
+                        <span>Nota Kontan</span>
+                    </button>
+                    <button type="button" id="btn-mode-kwitansi" onclick="setMode('kwitansi')" class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-money-check-dollar"></i>
+                        <span>Kwitansi</span>
+                    </button>
+                </div>
+
+                <!-- Opsi Ukuran Kertas Struk (Hanya muncul saat mode Struk) -->
+                <div id="struk-size-options" class="pt-1 flex items-center justify-between gap-2">
+                    <span class="text-xs font-medium text-slate-600">Lebar Kertas Thermal:</span>
+                    <div class="flex gap-2">
+                        <button type="button" id="btn-size-58" onclick="setReceiptSize('58')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-600 bg-blue-50 text-blue-700 transition">
+                            58mm (Kecil)
+                        </button>
+                        <button type="button" id="btn-size-80" onclick="setReceiptSize('80')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition">
+                            80mm (Standar)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Opsi Orientasi Nota (Hanya muncul saat mode Nota) -->
+                <div id="nota-size-options" class="pt-1 hidden items-center justify-between gap-2">
+                    <span class="text-xs font-medium text-slate-600">Ukuran Kertas Nota:</span>
+                    <div class="flex gap-2">
+                        <button type="button" id="btn-nota-a5" onclick="setNotaSize('a5')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-600 bg-blue-50 text-blue-700 transition">
+                            A5 / Setengah Folio
+                        </button>
+                        <button type="button" id="btn-nota-a4" onclick="setNotaSize('a4')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition">
+                            A4 Penuh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Opsi Tampilan Kwitansi (Hanya muncul saat mode Kwitansi) -->
+                <div id="kwitansi-options" class="pt-1 hidden flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="kw-show-watermark" checked onchange="updatePreview()" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                            <span>Tampilkan Motif Watermark</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="kw-show-approval" checked onchange="updatePreview()" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                            <span>Kolom Mengetahui & Lunas</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- FORM UNTUK MODE STRUK & NOTA (Disembunyikan di Kwitansi)  -->
+            <!-- ========================================================= -->
+            <div id="form-struk-nota-wrapper" class="space-y-6">
+                <!-- 2. Informasi Toko -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">2. Identitas Toko / Usaha</h2>
+                        <button type="button" onclick="saveStoreProfile()" class="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition">
+                            <i class="fa-solid fa-floppy-disk"></i> Simpan Profil
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-3 bg-white border border-slate-200 p-4 rounded-2xl">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">Nama Toko / Usaha *</label>
+                            <input type="text" id="input-store-name" oninput="updatePreview()" placeholder="Contoh: TOKO MAJU JAYA" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">Alamat Toko *</label>
+                            <textarea id="input-store-address" rows="2" oninput="updatePreview()" placeholder="Contoh: Jl. Raya Darmo No. 45, Surabaya" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition resize-none"></textarea>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">No. Telp / WhatsApp</label>
+                                <input type="text" id="input-store-phone" oninput="updatePreview()" placeholder="0812-3456-7890" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Nama Kasir / Admin</label>
+                                <input type="text" id="input-cashier" oninput="updatePreview()" placeholder="Admin / Kasir 1" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Detail Waktu & Transaksi -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">3. Waktu & Info Transaksi</h2>
+                        <button type="button" onclick="setCurrentDateTime()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition">
+                            <i class="fa-regular fa-clock"></i> Waktu Sekarang
+                        </button>
+                    </div>
+
+                    <div class="space-y-3 bg-white border border-slate-200 p-4 rounded-2xl">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Tanggal Beli *</label>
+                                <input type="date" id="input-date" onchange="updatePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Jam / Waktu Beli *</label>
+                                <input type="time" id="input-time" onchange="updatePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Nomor Nota / Struk</label>
+                                <div class="relative flex items-center">
+                                    <input type="text" id="input-invoice-no" oninput="updatePreview()" class="w-full pl-3 pr-8 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                                    <button type="button" onclick="generateInvoiceNumber()" title="Acak Nomor Baru" class="absolute right-2 text-slate-400 hover:text-blue-600 p-1">
+                                        <i class="fa-solid fa-arrows-rotate text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Nama Pelanggan</label>
+                                <input type="text" id="input-customer" oninput="updatePreview()" placeholder="Umum / Tunai" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Daftar Barang / Item -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">4. Daftar Barang Belanjaan</h2>
+                        <span id="item-count-badge" class="text-xs font-semibold bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">0 Item</span>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 p-4 rounded-2xl space-y-3">
+                        <div class="grid grid-cols-12 gap-2 text-[11px] font-semibold text-slate-500 px-1">
+                            <div class="col-span-5">Nama Barang</div>
+                            <div class="col-span-2 text-center">Qty</div>
+                            <div class="col-span-4 text-right">Harga (Rp)</div>
+                            <div class="col-span-1"></div>
+                        </div>
+
+                        <div id="items-container" class="space-y-2.5"></div>
+
+                        <button type="button" onclick="addItem()" class="w-full py-2.5 px-4 rounded-xl border-2 border-dashed border-blue-300 text-blue-600 hover:bg-blue-50 hover:border-blue-400 text-sm font-semibold flex items-center justify-center gap-2 transition mt-2">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Tambah Baris Barang</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5. Pembayaran, Diskon & Catatan Kaki -->
+                <div class="space-y-3 pb-6">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">5. Pembayaran & Catatan Kaki</h2>
+                    
+                    <div class="bg-white border border-slate-200 p-4 rounded-2xl space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Diskon (Rp)</label>
+                                <input type="number" id="input-discount" min="0" step="500" oninput="updatePreview()" placeholder="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-right font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Tunai / Bayar (Rp)</label>
+                                <input type="number" id="input-paid" min="0" step="1000" oninput="updatePreview()" placeholder="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-right font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1">
+                            <span class="text-xs text-slate-500">Isi cepat pembayaran:</span>
+                            <button type="button" onclick="setExactPayment()" class="text-xs font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-lg transition">
+                                Uang Pas (<span id="btn-exact-amount">Rp 0</span>)
+                            </button>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-100">
+                            <label class="block text-xs font-medium text-slate-700 mb-1">Catatan Kaki / Ucapan Terima Kasih</label>
+                            <textarea id="input-footer-note" rows="2" oninput="updatePreview()" placeholder="Terima kasih telah berbelanja. Barang yang sudah dibeli tidak dapat ditukar/dikembalikan." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition resize-none"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- FORM KHUSUS MODE KWITANSI                                 -->
+            <!-- ========================================================= -->
+            <div id="form-kwitansi-wrapper" class="hidden space-y-6 pb-6">
+                
+                <!-- 2. Data Utama Kwitansi -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">2. Detail Kwitansi Pembayaran</h2>
+                        <button type="button" onclick="loadSampleKwitansi()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Contoh BOP
+                        </button>
+                    </div>
+
+                    <div class="space-y-3 bg-white border border-slate-200 p-4 rounded-2xl">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">Nomor Kwitansi *</label>
+                            <input type="text" id="kw-nomor" oninput="updatePreview()" placeholder="Contoh: BOP 2022 NOMOR 05" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">Telah Terima Dari *</label>
+                            <input type="text" id="kw-terima-dari" oninput="updatePreview()" placeholder="Nama perorangan / instansi pembayar" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">Nominal Uang (Rp) *</label>
+                            <input type="number" id="kw-nominal" min="0" step="1000" oninput="onKwitansiNominalChange()" placeholder="2375000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-medium text-slate-700">Uang Sejumlah (Terbilang Otomatis)</label>
+                                <button type="button" onclick="syncKwitansiTerbilang()" class="text-[11px] font-semibold text-blue-600 hover:underline">
+                                    Auto Terbilang
+                                </button>
+                            </div>
+                            <textarea id="kw-terbilang" rows="2" oninput="updatePreview()" placeholder="Otomatis terisi dari nominal..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm italic bg-slate-50/60 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition resize-none"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Keterangan Untuk Pembayaran & Rincian Nominal -->
+                <div class="space-y-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">3. Keterangan & Rincian Pembayaran</h2>
+
+                    <div class="space-y-3 bg-white border border-slate-200 p-4 rounded-2xl">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">Untuk Pembayaran (Keterangan Utama) *</label>
+                            <textarea id="kw-untuk-pembayaran" rows="2" oninput="updatePreview()" placeholder="Contoh: Honor Guru/Ustadz (Sudah termasuk Potongan Pajak PPh 21 (Rp) 5%)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition resize-none"></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-12 gap-2 pt-1">
+                            <div class="col-span-8">
+                                <label class="block text-[11px] font-medium text-slate-600 mb-1">Sub-Rincian (Opsional)</label>
+                                <input type="text" id="kw-sub-rincian" oninput="updatePreview()" placeholder="@250.000/bln selama x 10 Bulan" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                            <div class="col-span-4">
+                                <label class="block text-[11px] font-medium text-slate-600 mb-1">Nominal Rincian</label>
+                                <input type="number" id="kw-sub-nominal" min="0" oninput="updatePreview()" placeholder="2375000" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs text-right focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                        </div>
+
+                        <label class="flex items-center gap-2 text-xs text-slate-600 pt-1 cursor-pointer">
+                            <input type="checkbox" id="kw-show-jumlah-row" checked onchange="updatePreview()" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                            <span>Tampilkan baris <b>Jumlah Rp.</b> di sebelah kanan</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 4. Kota, Tanggal & Tanda Tangan Pengesahan -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">4. Tempat, Tanggal & Pengesahan</h2>
+                        <button type="button" onclick="saveKwitansiProfile()" class="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition">
+                            <i class="fa-solid fa-floppy-disk"></i> Simpan Pejabat
+                        </button>
+                    </div>
+
+                    <div class="space-y-3 bg-white border border-slate-200 p-4 rounded-2xl">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Kota Penerbit</label>
+                                <input type="text" id="kw-kota" oninput="updatePreview()" placeholder="Kediri" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Tanggal (Kosong = titik-titik)</label>
+                                <input type="text" id="kw-tanggal" oninput="updatePreview()" placeholder="Kosongkan untuk titik-titik" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                        </div>
+
+                        <!-- Penerima Pembayaran (Kanan Atas TTD) -->
+                        <div class="pt-2 border-t border-slate-100 space-y-2">
+                            <span class="text-[11px] font-bold uppercase text-blue-600">Pihak 1: Penerima Pembayaran (Kanan)</span>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">Label Jabatan</label>
+                                    <input type="text" id="kw-penerima-jabatan" oninput="updatePreview()" value="Penerima Pembayaran," class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">Nama Penerima *</label>
+                                    <input type="text" id="kw-penerima-nama" oninput="updatePreview()" placeholder="Abdul Khohar" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Baris Pengesahan Bawah (Mengetahui & Lunas Dibayar) -->
+                        <div id="kw-approval-inputs" class="pt-2 border-t border-slate-100 space-y-3">
+                            <div class="space-y-2">
+                                <span class="text-[11px] font-bold uppercase text-slate-500">Pihak 2: Mengetahui (Kiri Bawah)</span>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 mb-1">Jabatan Mengetahui</label>
+                                        <input type="text" id="kw-mengetahui-jabatan" oninput="updatePreview()" placeholder="Kepala TPQ Nurul 'Amal" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 mb-1">Nama Pejabat</label>
+                                        <input type="text" id="kw-mengetahui-nama" oninput="updatePreview()" placeholder="Supriadi, S.Pt" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 pt-1">
+                                <span class="text-[11px] font-bold uppercase text-slate-500">Pihak 3: Lunas Dibayar (Kanan Bawah)</span>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 mb-1">Tgl Lunas</label>
+                                        <input type="text" id="kw-lunas-tgl" oninput="updatePreview()" placeholder="titik-titik" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 mb-1">Jabatan</label>
+                                        <input type="text" id="kw-bendahara-jabatan" oninput="updatePreview()" placeholder="Bendahara" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 mb-1">Nama Bendahara</label>
+                                        <input type="text" id="kw-bendahara-nama" oninput="updatePreview()" placeholder="Nihayah Nurul Habibah" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- PANEL KANAN: LIVE PREVIEW KERTAS CETAK -->
+        <section id="preview-wrapper" class="flex-1 bg-slate-200/80 p-4 sm:p-8 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto flex flex-col items-center">
+            
+            <!-- Info Bar di atas kertas (Disembunyikan saat print) -->
+            <div class="w-full max-w-4xl flex items-center justify-between mb-4 text-xs text-slate-500 no-print">
+                <div class="flex items-center gap-2">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Pratinjau Langsung (<strong id="preview-mode-label" class="text-slate-700">Struk Kasir 58mm</strong>)</span>
+                </div>
+                <span class="hidden sm:inline">Siap cetak tanpa terpotong</span>
+            </div>
+
+            <!-- AREA KERTAS YANG AKAN DICETAK -->
+            <div id="printable-area" class="bg-white shadow-xl border border-slate-200/60 transition-all duration-300 text-slate-900">
+                <!-- Konten Struk, Nota, atau Kwitansi akan dirender secara dinamis di sini -->
+            </div>
+
+            <!-- Tombol Cetak Bawah untuk kenyamanan di Mobile -->
+            <div class="mt-6 mb-8 no-print lg:hidden">
+                <button onclick="printDocument()" class="px-6 py-3 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-lg flex items-center gap-2">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Cetak Dokumen Sekarang</span>
+                </button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // STATE APLIKASI & DATA DEFAULT
+        // ==========================================
+        let appState = {
+            mode: 'struk', // 'struk', 'nota', atau 'kwitansi'
+            receiptSize: '58', // '58' (mm) atau '80' (mm)
+            notaSize: 'a5', // 'a5' atau 'a4'
+            items: [
+                { id: 1, name: 'Kopi Susu Gula Aren', qty: 2, price: 18000 },
+                { id: 2, name: 'Roti Bakar Cokelat Keju', qty: 1, price: 22000 },
+                { id: 3, name: 'Air Mineral 600ml', qty: 2, price: 5000 }
+            ]
+        };
+
+        // ==========================================
+        // INISIALISASI SAAT HALAMAN DIMUAT
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadStoreProfile();
+            loadKwitansiProfile();
+            setCurrentDateTime();
+            generateInvoiceNumber();
+            
+            // Set nilai default pembayaran contoh
+            document.getElementById('input-paid').value = 70000;
+            
+            renderItemInputs();
+            updatePreview();
+        });
+
+        // ==========================================
+        // FUNGSI TERBILANG BAHASA INDONESIA
+        // ==========================================
+        function angkaKeTerbilang(nilai) {
+            const angka = Math.floor(Math.abs(Number(nilai) || 0));
+            if (angka === 0) return 'Nol rupiah';
+
+            const satuan = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+
+            function konversi(n) {
+                if (n < 12) return satuan[n];
+                if (n < 20) return konversi(n - 10) + ' belas';
+                if (n < 100) return konversi(Math.floor(n / 10)) + ' puluh ' + konversi(n % 10);
+                if (n < 200) return 'seratus ' + konversi(n - 100);
+                if (n < 1000) return konversi(Math.floor(n / 100)) + ' ratus ' + konversi(n % 100);
+                if (n < 2000) return 'seribu ' + konversi(n - 1000);
+                if (n < 1000000) return konversi(Math.floor(n / 1000)) + ' ribu ' + konversi(n % 1000);
+                if (n < 1000000000) return konversi(Math.floor(n / 1000000)) + ' juta ' + konversi(n % 1000000);
+                if (n < 1000000000000) return konversi(Math.floor(n / 1000000000)) + ' miliar ' + konversi(n % 1000000000);
+                return konversi(Math.floor(n / 1000000000000)) + ' triliun ' + konversi(n % 1000000000000);
+            }
+
+            const hasil = konversi(angka).replace(/\s+/g, ' ').trim();
+            return hasil.charAt(0).toUpperCase() + hasil.slice(1) + ' rupiah';
+        }
+
+        function onKwitansiNominalChange() {
+            const nominal = parseFloat(document.getElementById('kw-nominal').value) || 0;
+            document.getElementById('kw-terbilang').value = angkaKeTerbilang(nominal);
+            document.getElementById('kw-sub-nominal').value = nominal;
+            updatePreview();
+        }
+
+        function syncKwitansiTerbilang() {
+            const nominal = parseFloat(document.getElementById('kw-nominal').value) || 0;
+            document.getElementById('kw-terbilang').value = angkaKeTerbilang(nominal);
+            updatePreview();
+            showToast('Teks terbilang diperbarui otomatis', 'info');
+        }
+
+        // ==========================================
+        // FUNGSI FORMATTER (RUPIAH & TANGGAL)
+        // ==========================================
+        function formatRupiah(angka, withPrefix = true) {
+            const num = Math.round(Number(angka) || 0);
+            const formatted = num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+            return withPrefix ? `Rp ${formatted}` : formatted;
+        }
+
+        function formatTanggalIndonesia(dateStr) {
+            if (!dateStr) return '-';
+            const [year, month, day] = dateStr.split('-');
+            const bulan = [
+                'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+            ];
+            return `${day} ${bulan[parseInt(month, 10) - 1]} ${year}`;
+        }
+
+        function formatTanggalSingkat(dateStr) {
+            if (!dateStr) return '-';
+            const [year, month, day] = dateStr.split('-');
+            return `${day}/${month}/${year}`;
+        }
+
+        // ==========================================
+        // PENGATURAN WAKTU, NOMOR NOTA & PROFIL
+        // ==========================================
+        function setCurrentDateTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            document.getElementById('input-date').value = `${year}-${month}-${day}`;
+
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('input-time').value = `${hours}:${minutes}`;
+
+            updatePreview();
+        }
+
+        function generateInvoiceNumber() {
+            const now = new Date();
+            const yy = String(now.getFullYear()).slice(-2);
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const rand = Math.floor(1000 + Math.random() * 9000);
+            document.getElementById('input-invoice-no').value = `INV-${yy}${mm}${dd}-${rand}`;
+            updatePreview();
+        }
+
+        function saveStoreProfile() {
+            const profile = {
+                name: document.getElementById('input-store-name').value,
+                address: document.getElementById('input-store-address').value,
+                phone: document.getElementById('input-store-phone').value,
+                cashier: document.getElementById('input-cashier').value,
+                footerNote: document.getElementById('input-footer-note').value
+            };
+            localStorage.setItem('nota_struk_store_profile', JSON.stringify(profile));
+            showToast('Profil toko berhasil disimpan!', 'success');
+        }
+
+        function loadStoreProfile() {
+            const saved = localStorage.getItem('nota_struk_store_profile');
+            if (saved) {
+                try {
+                    const profile = JSON.parse(saved);
+                    document.getElementById('input-store-name').value = profile.name || '';
+                    document.getElementById('input-store-address').value = profile.address || '';
+                    document.getElementById('input-store-phone').value = profile.phone || '';
+                    document.getElementById('input-cashier').value = profile.cashier || '';
+                    document.getElementById('input-footer-note').value = profile.footerNote || '';
+                    return;
+                } catch (e) {
+                    console.error('Gagal memuat profil toko', e);
+                }
+            }
+            document.getElementById('input-store-name').value = 'KEDAI KOPI NUSANTARA';
+            document.getElementById('input-store-address').value = 'Jl. Tunjungan No. 88, Genteng, Surabaya';
+            document.getElementById('input-store-phone').value = '0812-3456-7890';
+            document.getElementById('input-cashier').value = 'Budi (Kasir 1)';
+            document.getElementById('input-footer-note').value = 'Terima kasih atas kunjungan Anda! Simpan struk ini sebagai bukti pembayaran yang sah.';
+        }
+
+        function saveKwitansiProfile() {
+            const kwProfile = {
+                kota: document.getElementById('kw-kota').value,
+                terimaDari: document.getElementById('kw-terima-dari').value,
+                mengetahuiJabatan: document.getElementById('kw-mengetahui-jabatan').value,
+                mengetahuiNama: document.getElementById('kw-mengetahui-nama').value,
+                bendaharaJabatan: document.getElementById('kw-bendahara-jabatan').value,
+                bendaharaNama: document.getElementById('kw-bendahara-nama').value
+            };
+            localStorage.setItem('nota_struk_kwitansi_profile', JSON.stringify(kwProfile));
+            showToast('Data pejabat & kota kwitansi tersimpan!', 'success');
+        }
+
+        function loadKwitansiProfile() {
+            const saved = localStorage.getItem('nota_struk_kwitansi_profile');
+            if (saved) {
+                try {
+                    const p = JSON.parse(saved);
+                    document.getElementById('kw-kota').value = p.kota || 'Kediri';
+                    document.getElementById('kw-terima-dari').value = p.terimaDari || "TPQ Nurul 'Amal";
+                    document.getElementById('kw-mengetahui-jabatan').value = p.mengetahuiJabatan || "Kepala TPQ Nurul 'Amal";
+                    document.getElementById('kw-mengetahui-nama').value = p.mengetahuiNama || 'Supriadi, S.Pt';
+                    document.getElementById('kw-bendahara-jabatan').value = p.bendaharaJabatan || 'Bendahara';
+                    document.getElementById('kw-bendahara-nama').value = p.bendaharaNama || 'Nihayah Nurul Habibah';
+                    loadSampleKwitansi(true);
+                    return;
+                } catch (e) {}
+            }
+            loadSampleKwitansi(false);
+        }
+
+        function loadSampleKwitansi(keepSavedOfficials = false) {
+            document.getElementById('kw-nomor').value = 'BOP 2022 NOMOR 05';
+            document.getElementById('kw-nominal').value = 2375000;
+            document.getElementById('kw-terbilang').value = angkaKeTerbilang(2375000);
+            document.getElementById('kw-untuk-pembayaran').value = 'Honor Guru/Ustadz (Sudah termasuk Potongan Pajak PPh 21 (Rp) 5%)';
+            document.getElementById('kw-sub-rincian').value = '@250.000/bln selama x 10 Bulan';
+            document.getElementById('kw-sub-nominal').value = 2375000;
+            document.getElementById('kw-penerima-jabatan').value = 'Penerima Pembayaran,';
+            document.getElementById('kw-penerima-nama').value = 'Abdul Khohar';
+
+            if (!keepSavedOfficials) {
+                document.getElementById('kw-terima-dari').value = "TPQ Nurul 'Amal";
+                document.getElementById('kw-kota').value = 'Kediri';
+                document.getElementById('kw-tanggal').value = '';
+                document.getElementById('kw-mengetahui-jabatan').value = "Kepala TPQ Nurul 'Amal";
+                document.getElementById('kw-mengetahui-nama').value = 'Supriadi, S.Pt';
+                document.getElementById('kw-lunas-tgl').value = '';
+                document.getElementById('kw-bendahara-jabatan').value = 'Bendahara';
+                document.getElementById('kw-bendahara-nama').value = 'Nihayah Nurul Habibah';
+            }
+            updatePreview();
+        }
+
+        // ==========================================
+        // PENGATURAN MODE & UKURAN KERTAS
+        // ==========================================
+        function setMode(mode) {
+            appState.mode = mode;
+            const btnStruk = document.getElementById('btn-mode-struk');
+            const btnNota = document.getElementById('btn-mode-nota');
+            const btnKwitansi = document.getElementById('btn-mode-kwitansi');
+
+            const strukOptions = document.getElementById('struk-size-options');
+            const notaOptions = document.getElementById('nota-size-options');
+            const kwitansiOptions = document.getElementById('kwitansi-options');
+
+            const formStrukNota = document.getElementById('form-struk-nota-wrapper');
+            const formKwitansi = document.getElementById('form-kwitansi-wrapper');
+
+            const activeTabClass = 'py-2.5 px-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-white text-blue-600 shadow-sm';
+            const inactiveTabClass = 'py-2.5 px-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-600 hover:text-slate-900';
+
+            btnStruk.className = mode === 'struk' ? activeTabClass : inactiveTabClass;
+            btnNota.className = mode === 'nota' ? activeTabClass : inactiveTabClass;
+            btnKwitansi.className = mode === 'kwitansi' ? activeTabClass : inactiveTabClass;
+
+            // Sub-opsi header
+            strukOptions.classList.toggle('hidden', mode !== 'struk');
+            strukOptions.classList.toggle('flex', mode === 'struk');
+
+            notaOptions.classList.toggle('hidden', mode !== 'nota');
+            notaOptions.classList.toggle('flex', mode === 'nota');
+
+            kwitansiOptions.classList.toggle('hidden', mode !== 'kwitansi');
+            kwitansiOptions.classList.toggle('flex', mode === 'kwitansi');
+
+            // Form Panel Kiri
+            if (mode === 'kwitansi') {
+                formStrukNota.classList.add('hidden');
+                formKwitansi.classList.remove('hidden');
+            } else {
+                formKwitansi.classList.add('hidden');
+                formStrukNota.classList.remove('hidden');
+            }
+
+            updatePreview();
+        }
+
+        function setReceiptSize(size) {
+            appState.receiptSize = size;
+            const btn58 = document.getElementById('btn-size-58');
+            const btn80 = document.getElementById('btn-size-80');
+
+            if (size === '58') {
+                btn58.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-600 bg-blue-50 text-blue-700 transition';
+                btn80.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition';
+            } else {
+                btn80.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-600 bg-blue-50 text-blue-700 transition';
+                btn58.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition';
+            }
+            updatePreview();
+        }
+
+        function setNotaSize(size) {
+            appState.notaSize = size;
+            const btnA5 = document.getElementById('btn-nota-a5');
+            const btnA4 = document.getElementById('btn-nota-a4');
+
+            if (size === 'a5') {
+                btnA5.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-600 bg-blue-50 text-blue-700 transition';
+                btnA4.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition';
+            } else {
+                btnA4.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-600 bg-blue-50 text-blue-700 transition';
+                btnA5.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition';
+            }
+            updatePreview();
+        }
+
+        // ==========================================
+        // MANAJEMEN DAFTAR BARANG (CRUD)
+        // ==========================================
+        function renderItemInputs() {
+            const container = document.getElementById('items-container');
+            container.innerHTML = '';
+
+            appState.items.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-12 gap-2 items-center bg-slate-50/70 p-2 rounded-xl border border-slate-200/70';
+                row.innerHTML = `
+                    <div class="col-span-5">
+                        <input type="text" value="${escapeHtml(item.name)}" oninput="updateItem(${index}, 'name', this.value)" placeholder="Nama barang..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+                    <div class="col-span-2">
+                        <input type="number" min="1" value="${item.qty}" oninput="updateItem(${index}, 'qty', this.value)" class="w-full px-1.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-center font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+                    <div class="col-span-4">
+                        <input type="number" min="0" step="500" value="${item.price}" oninput="updateItem(${index}, 'price', this.value)" placeholder="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-right font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+                    <div class="col-span-1 flex justify-center">
+                        <button type="button" onclick="removeItem(${index})" title="Hapus barang" class="w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+
+            document.getElementById('item-count-badge').textContent = `${appState.items.length} Item`;
+        }
+
+        function addItem() {
+            appState.items.push({
+                id: Date.now(),
+                name: '',
+                qty: 1,
+                price: 0
+            });
+            renderItemInputs();
+            updatePreview();
+            
+            const inputs = document.querySelectorAll('#items-container input[type="text"]');
+            if (inputs.length > 0) {
+                inputs[inputs.length - 1].focus();
+            }
+        }
+
+        function updateItem(index, field, value) {
+            if (field === 'name') {
+                appState.items[index].name = value;
+            } else if (field === 'qty') {
+                appState.items[index].qty = Math.max(0, parseFloat(value) || 0);
+            } else if (field === 'price') {
+                appState.items[index].price = Math.max(0, parseFloat(value) || 0);
+            }
+            updatePreview();
+        }
+
+        function removeItem(index) {
+            if (appState.items.length === 1) {
+                appState.items[0] = { id: Date.now(), name: '', qty: 1, price: 0 };
+            } else {
+                appState.items.splice(index, 1);
+            }
+            renderItemInputs();
+            updatePreview();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ==========================================
+        // PERHITUNGAN TOTAL & LIVE PREVIEW RENDERER
+        // ==========================================
+        function calculateTotals() {
+            let subtotal = 0;
+            let totalQty = 0;
+
+            appState.items.forEach(item => {
+                const itemTotal = (item.qty || 0) * (item.price || 0);
+                subtotal += itemTotal;
+                totalQty += (item.qty || 0);
+            });
+
+            const discount = Math.max(0, parseFloat(document.getElementById('input-discount').value) || 0);
+            const grandTotal = Math.max(0, subtotal - discount);
+            const paid = Math.max(0, parseFloat(document.getElementById('input-paid').value) || 0);
+            const change = paid - grandTotal;
+
+            document.getElementById('btn-exact-amount').textContent = formatRupiah(grandTotal);
+
+            return { subtotal, totalQty, discount, grandTotal, paid, change };
+        }
+
+        function setExactPayment() {
+            const { grandTotal } = calculateTotals();
+            document.getElementById('input-paid').value = grandTotal;
+            updatePreview();
+        }
+
+        // Generator SVG Watermark Rosette Klasik untuk Kwitansi
+        function getKwitansiWatermarkSVG() {
+            let petals = '';
+            for (let i = 0; i < 24; i++) {
+                const angle = i * 15;
+                petals += `<ellipse cx="150" cy="150" rx="115" ry="38" fill="none" stroke="#94a3b8" stroke-width="0.9" transform="rotate(${angle} 150 150)" />`;
+            }
+            return `
+                <svg viewBox="0 0 300 300" class="w-[340px] h-[340px] opacity-[0.18] select-none pointer-events-none">
+                    <defs>
+                        <radialGradient id="rosetteGrad" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.35"/>
+                            <stop offset="45%" stop-color="#10b981" stop-opacity="0.3"/>
+                            <stop offset="80%" stop-color="#3b82f6" stop-opacity="0.35"/>
+                            <stop offset="100%" stop-color="#6366f1" stop-opacity="0.2"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="150" cy="150" r="130" fill="url(#rosetteGrad)" />
+                    <circle cx="150" cy="150" r="132" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3" />
+                    <circle cx="150" cy="150" r="122" fill="none" stroke="#64748b" stroke-width="0.8" />
+                    ${petals}
+                    <circle cx="150" cy="150" r="46" fill="white" fill-opacity="0.6" stroke="#64748b" stroke-width="1" />
+                    <circle cx="150" cy="150" r="36" fill="none" stroke="#64748b" stroke-width="0.8" stroke-dasharray="2 2" />
+                </svg>
+            `;
+        }
+
+        function updatePreview() {
+            const previewArea = document.getElementById('printable-area');
+            const modeLabel = document.getElementById('preview-mode-label');
+
+            if (appState.mode === 'struk') {
+                // ======================================
+                // 1. RENDER MODE STRUK KASIR (THERMAL)
+                // ======================================
+                const storeName = document.getElementById('input-store-name').value.trim() || 'NAMA TOKO ANDA';
+                const storeAddress = document.getElementById('input-store-address').value.trim() || 'Alamat Toko Belum Diisi';
+                const storePhone = document.getElementById('input-store-phone').value.trim();
+                const cashier = document.getElementById('input-cashier').value.trim();
+                const dateRaw = document.getElementById('input-date').value;
+                const timeRaw = document.getElementById('input-time').value || '00:00';
+                const invoiceNo = document.getElementById('input-invoice-no').value.trim() || 'INV-0001';
+                const customer = document.getElementById('input-customer').value.trim() || 'Umum';
+                const footerNote = document.getElementById('input-footer-note').value.trim();
+                const totals = calculateTotals();
+
+                const is58 = appState.receiptSize === '58';
+                modeLabel.textContent = `Struk Kasir Thermal ${appState.receiptSize}mm`;
+                
+                previewArea.className = `bg-white shadow-xl border border-slate-200/80 font-receipt text-slate-900 transition-all duration-300 ${
+                    is58 ? 'w-[290px] p-4 text-[11px] leading-snug print-receipt-58' : 'w-[380px] p-6 text-xs leading-relaxed print-receipt-80'
+                }`;
+
+                let itemsHtml = '';
+                const validItems = appState.items.filter(i => i.name.trim() !== '' || i.price > 0);
+                
+                if (validItems.length === 0) {
+                    itemsHtml = `<div class="text-center py-3 text-slate-400 italic">-- Belum ada barang --</div>`;
+                } else {
+                    validItems.forEach(item => {
+                        const itemName = escapeHtml(item.name || 'Item Tanpa Nama');
+                        const itemSub = item.qty * item.price;
+                        itemsHtml += `
+                            <div class="mb-2">
+                                <div class="font-bold text-slate-900 break-words">${itemName}</div>
+                                <div class="flex justify-between text-slate-700">
+                                    <span>${item.qty} x ${formatRupiah(item.price, false)}</span>
+                                    <span class="font-semibold text-slate-900">${formatRupiah(itemSub, false)}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+
+                previewArea.innerHTML = `
+                    <div class="text-center pb-3 receipt-dashed">
+                        <div class="font-bold ${is58 ? 'text-sm' : 'text-base'} uppercase tracking-tight text-slate-950">${escapeHtml(storeName)}</div>
+                        <div class="mt-1 text-slate-700 whitespace-pre-line">${escapeHtml(storeAddress)}</div>
+                        ${storePhone ? `<div class="mt-0.5 text-slate-700">Telp: ${escapeHtml(storePhone)}</div>` : ''}
+                    </div>
+
+                    <div class="py-2.5 receipt-dashed space-y-0.5 text-slate-700">
+                        <div class="flex justify-between">
+                            <span>No. Struk</span>
+                            <span class="font-semibold text-slate-900">${escapeHtml(invoiceNo)}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Waktu</span>
+                            <span>${formatTanggalSingkat(dateRaw)} ${escapeHtml(timeRaw)}</span>
+                        </div>
+                        ${cashier ? `
+                        <div class="flex justify-between">
+                            <span>Kasir</span>
+                            <span>${escapeHtml(cashier)}</span>
+                        </div>` : ''}
+                        ${customer && customer !== 'Umum' ? `
+                        <div class="flex justify-between">
+                            <span>Pelanggan</span>
+                            <span>${escapeHtml(customer)}</span>
+                        </div>` : ''}
+                    </div>
+
+                    <div class="py-3 receipt-dashed">
+                        ${itemsHtml}
+                    </div>
+
+                    <div class="py-2.5 receipt-dashed space-y-1">
+                        <div class="flex justify-between text-slate-700">
+                            <span>Subtotal (${totals.totalQty} item)</span>
+                            <span>${formatRupiah(totals.subtotal, false)}</span>
+                        </div>
+                        ${totals.discount > 0 ? `
+                        <div class="flex justify-between text-slate-700">
+                            <span>Diskon</span>
+                            <span>-${formatRupiah(totals.discount, false)}</span>
+                        </div>` : ''}
+                        <div class="flex justify-between font-bold ${is58 ? 'text-xs' : 'text-sm'} text-slate-950 pt-1">
+                            <span>TOTAL</span>
+                            <span>${formatRupiah(totals.grandTotal)}</span>
+                        </div>
+                    </div>
+
+                    <div class="py-2.5 receipt-dashed space-y-1 text-slate-700">
+                        <div class="flex justify-between">
+                            <span>Tunai / Bayar</span>
+                            <span>${formatRupiah(totals.paid, false)}</span>
+                        </div>
+                        <div class="flex justify-between font-bold text-slate-900">
+                            <span>${totals.change >= 0 ? 'Kembali' : 'Kurang Bayar'}</span>
+                            <span>${formatRupiah(Math.abs(totals.change), false)}</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 text-center text-slate-600 space-y-1.5">
+                        ${footerNote ? `<p class="whitespace-pre-line leading-normal">${escapeHtml(footerNote)}</p>` : ''}
+                        <div class="text-[10px] text-slate-400 pt-1">*** LUNAS ***</div>
+                    </div>
+                `;
+
+            } else if (appState.mode === 'nota') {
+                // ======================================
+                // 2. RENDER MODE NOTA KONTAN / FAKTUR
+                // ======================================
+                const storeName = document.getElementById('input-store-name').value.trim() || 'NAMA TOKO ANDA';
+                const storeAddress = document.getElementById('input-store-address').value.trim() || 'Alamat Toko Belum Diisi';
+                const storePhone = document.getElementById('input-store-phone').value.trim();
+                const cashier = document.getElementById('input-cashier').value.trim();
+                const dateRaw = document.getElementById('input-date').value;
+                const timeRaw = document.getElementById('input-time').value || '00:00';
+                const invoiceNo = document.getElementById('input-invoice-no').value.trim() || 'INV-0001';
+                const customer = document.getElementById('input-customer').value.trim() || 'Umum';
+                const footerNote = document.getElementById('input-footer-note').value.trim();
+                const totals = calculateTotals();
+
+                const isA5 = appState.notaSize === 'a5';
+                modeLabel.textContent = isA5 ? 'Nota Kontan (Ukuran A5)' : 'Nota Kontan / Faktur (Ukuran A4)';
+
+                previewArea.className = `bg-white shadow-xl border border-slate-200/80 text-slate-800 transition-all duration-300 print-nota-a4 ${
+                    isA5 ? 'w-full max-w-[680px] p-6 sm:p-8 text-xs' : 'w-full max-w-[820px] p-8 sm:p-10 text-sm'
+                }`;
+
+                let rowsHtml = '';
+                const validItems = appState.items.filter(i => i.name.trim() !== '' || i.price > 0);
+
+                if (validItems.length === 0) {
+                    rowsHtml = `
+                        <tr>
+                            <td colspan="5" class="py-6 text-center text-slate-400 italic border-b border-slate-200">
+                                Belum ada item barang yang dimasukkan
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    validItems.forEach((item, idx) => {
+                        const itemSub = item.qty * item.price;
+                        rowsHtml += `
+                            <tr class="border-b border-slate-200 hover:bg-slate-50/50">
+                                <td class="py-2.5 px-3 text-center text-slate-500">${idx + 1}</td>
+                                <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(item.name || 'Barang')}</td>
+                                <td class="py-2.5 px-3 text-center">${item.qty}</td>
+                                <td class="py-2.5 px-3 text-right">${formatRupiah(item.price)}</td>
+                                <td class="py-2.5 px-3 text-right font-semibold text-slate-900">${formatRupiah(itemSub)}</td>
+                            </tr>
+                        `;
+                    });
+                }
+
+                previewArea.innerHTML = `
+                    <div class="flex flex-col sm:flex-row justify-between items-start gap-4 pb-5 border-b-2 border-slate-800">
+                        <div class="space-y-1 max-w-md">
+                            <h1 class="${isA5 ? 'text-lg' : 'text-2xl'} font-bold tracking-tight text-slate-950 uppercase">${escapeHtml(storeName)}</h1>
+                            <p class="text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(storeAddress)}</p>
+                            ${storePhone ? `<p class="text-slate-600 font-medium">Telp / WA: ${escapeHtml(storePhone)}</p>` : ''}
+                        </div>
+                        <div class="sm:text-right space-y-1 bg-slate-50 sm:bg-transparent p-3 sm:p-0 rounded-xl w-full sm:w-auto border sm:border-none border-slate-200">
+                            <div class="inline-block px-3 py-1 bg-slate-900 text-white font-bold tracking-wider uppercase rounded text-xs mb-1">
+                                NOTA KONTAN
+                            </div>
+                            <div class="text-slate-600">No. Nota: <span class="font-mono font-bold text-slate-900">${escapeHtml(invoiceNo)}</span></div>
+                            <div class="text-slate-600">Tanggal: <span class="font-medium text-slate-900">${formatTanggalIndonesia(dateRaw)}</span></div>
+                            <div class="text-slate-600">Waktu: <span class="font-medium text-slate-900">${escapeHtml(timeRaw)} WIB</span></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 py-4 text-slate-700">
+                        <div>
+                            <span class="text-slate-400 text-[11px] uppercase font-bold tracking-wider block">Kepada Yth:</span>
+                            <span class="font-semibold text-slate-900 text-sm">${escapeHtml(customer)}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-400 text-[11px] uppercase font-bold tracking-wider block">Kasir / Petugas:</span>
+                            <span class="font-medium text-slate-900">${escapeHtml(cashier || '-')}</span>
+                        </div>
+                    </div>
+
+                    <div class="overflow-hidden rounded-lg border border-slate-300 mt-1">
+                        <table class="w-full border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-300 text-slate-700 font-bold uppercase text-[11px]">
+                                    <th class="py-2.5 px-3 text-center w-12">No</th>
+                                    <th class="py-2.5 px-3 text-left">Nama Barang / Keterangan</th>
+                                    <th class="py-2.5 px-3 text-center w-16">Qty</th>
+                                    <th class="py-2.5 px-3 text-right w-32">Harga Satuan</th>
+                                    <th class="py-2.5 px-3 text-right w-36">Jumlah</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rowsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-6 mt-5 items-start">
+                        <div class="sm:col-span-7 space-y-6">
+                            ${footerNote ? `
+                            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200/80 text-slate-600 text-[11px] leading-relaxed">
+                                <strong class="text-slate-800 block mb-0.5">Catatan:</strong>
+                                ${escapeHtml(footerNote)}
+                            </div>` : ''}
+
+                            <div class="grid grid-cols-2 gap-4 pt-2 text-center text-slate-700">
+                                <div>
+                                    <p class="mb-14">Penerima,</p>
+                                    <div class="border-b border-slate-400 w-32 mx-auto"></div>
+                                    <p class="text-[11px] text-slate-500 mt-1">( ${escapeHtml(customer)} )</p>
+                                </div>
+                                <div>
+                                    <p class="mb-14">Hormat Kami,</p>
+                                    <div class="border-b border-slate-400 w-32 mx-auto"></div>
+                                    <p class="text-[11px] text-slate-500 mt-1">( ${escapeHtml(storeName)} )</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sm:col-span-5 bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+                            <div class="flex justify-between text-slate-600">
+                                <span>Subtotal (${totals.totalQty} item)</span>
+                                <span class="font-medium text-slate-900">${formatRupiah(totals.subtotal)}</span>
+                            </div>
+                            ${totals.discount > 0 ? `
+                            <div class="flex justify-between text-red-600">
+                                <span>Diskon</span>
+                                <span>- ${formatRupiah(totals.discount)}</span>
+                            </div>` : ''}
+                            <div class="flex justify-between font-bold text-base text-slate-950 pt-2 border-t border-slate-300">
+                                <span>TOTAL BAYAR</span>
+                                <span>${formatRupiah(totals.grandTotal)}</span>
+                            </div>
+                            <div class="flex justify-between text-slate-600 pt-1">
+                                <span>Tunai / Dibayar</span>
+                                <span class="font-medium text-slate-900">${formatRupiah(totals.paid)}</span>
+                            </div>
+                            <div class="flex justify-between font-semibold ${totals.change >= 0 ? 'text-emerald-700' : 'text-red-600'}">
+                                <span>${totals.change >= 0 ? 'Kembalian' : 'Sisa Tagihan'}</span>
+                                <span>${formatRupiah(Math.abs(totals.change))}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+            } else {
+                // ======================================
+                // 3. RENDER MODE KWITANSI KLASIK RESMI
+                // ======================================
+                modeLabel.textContent = 'Kwitansi Pembayaran Resmi (Lanskap)';
+
+                const showWatermark = document.getElementById('kw-show-watermark').checked;
+                const showApproval = document.getElementById('kw-show-approval').checked;
+                const showJumlahRow = document.getElementById('kw-show-jumlah-row').checked;
+
+                // Toggle visibilitas input pihak 2 & 3 di panel kiri
+                document.getElementById('kw-approval-inputs').classList.toggle('hidden', !showApproval);
+
+                const kwNomor = document.getElementById('kw-nomor').value.trim() || '-';
+                const kwTerimaDari = document.getElementById('kw-terima-dari').value.trim() || '-';
+                const kwNominal = parseFloat(document.getElementById('kw-nominal').value) || 0;
+                const kwTerbilang = document.getElementById('kw-terbilang').value.trim() || angkaKeTerbilang(kwNominal);
+                const kwUntuk = document.getElementById('kw-untuk-pembayaran').value.trim() || '-';
+                const kwSubRincian = document.getElementById('kw-sub-rincian').value.trim();
+                const kwSubNominal = parseFloat(document.getElementById('kw-sub-nominal').value) || 0;
+
+                const kwKota = document.getElementById('kw-kota').value.trim() || 'Kediri';
+                const kwTanggal = document.getElementById('kw-tanggal').value.trim();
+                const kwPenerimaJabatan = document.getElementById('kw-penerima-jabatan').value.trim() || 'Penerima Pembayaran,';
+                const kwPenerimaNama = document.getElementById('kw-penerima-nama').value.trim() || '....................';
+
+                const kwMengetahuiJabatan = document.getElementById('kw-mengetahui-jabatan').value.trim();
+                const kwMengetahuiNama = document.getElementById('kw-mengetahui-nama').value.trim();
+                const kwLunasTgl = document.getElementById('kw-lunas-tgl').value.trim();
+                const kwBendaharaJabatan = document.getElementById('kw-bendahara-jabatan').value.trim();
+                const kwBendaharaNama = document.getElementById('kw-bendahara-nama').value.trim();
+
+                previewArea.className = 'bg-white shadow-xl border border-slate-300 w-full max-w-[900px] p-4 sm:p-6 text-slate-950 transition-all duration-300 print-kwitansi overflow-x-auto';
+
+                previewArea.innerHTML = `
+                    <div class="min-w-[740px] relative bg-white overflow-hidden select-text">
+                        
+                        <!-- Watermark Rosette di tengah latar belakang -->
+                        ${showWatermark ? `
+                        <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                            ${getKwitansiWatermarkSVG()}
+                        </div>` : ''}
+
+                        <!-- Layout Utama: Panel Vertikal Kiri + Konten Utama Kanan -->
+                        <div class="relative z-10 flex items-stretch gap-3">
+                            
+                            <!-- Panel Kiri: Kotak Vertikal KWITANSI -->
+                            <div class="w-14 shrink-0 border-2 border-slate-900 p-1 flex items-center justify-center bg-slate-50/40">
+                                <div class="w-full h-full border border-slate-700 flex items-center justify-center py-6">
+                                    <span class="vertical-kwitansi-text font-kwitansi text-2xl font-bold tracking-[0.22em] text-slate-800 uppercase">
+                                        Kwitansi
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Panel Kanan: Judul Atas & Kotak Utama Kwitansi -->
+                            <div class="flex-1 flex flex-col">
+                                <!-- Judul Atas Tengah -->
+                                <div class="text-center pb-1.5">
+                                    <h2 class="font-kwitansi-sans text-xl font-bold italic tracking-wide text-slate-900">
+                                        Kwitansi
+                                    </h2>
+                                </div>
+
+                                <!-- Bingkai Utama Kwitansi -->
+                                <div class="border-2 border-slate-900 p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                                    
+                                    <!-- Bagian Atas: Nomor, Telah Terima Dari, Uang Sejumlah, Untuk Pembayaran -->
+                                    <div class="space-y-2.5 text-[13.5px]">
+                                        
+                                        <!-- Baris Nomor dalam Kotak Berbingkai -->
+                                        <div class="flex items-center">
+                                            <div class="inline-flex items-center border border-slate-900 px-2.5 py-1 bg-white/80 min-w-[330px]">
+                                                <span class="font-kwitansi italic w-32 shrink-0 text-slate-900">Nomor</span>
+                                                <span class="w-4 text-center font-bold">:</span>
+                                                <span class="font-kwitansi-sans font-bold tracking-wide text-slate-950 uppercase">${escapeHtml(kwNomor)}</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Baris Telah Terima Dari -->
+                                        <div class="flex items-baseline pt-1">
+                                            <span class="font-kwitansi italic w-36 shrink-0 pl-2.5 text-slate-900">Telah terima dari</span>
+                                            <span class="w-4 text-center font-bold">:</span>
+                                            <span class="font-kwitansi-sans font-bold text-slate-950 flex-1">${escapeHtml(kwTerimaDari)}</span>
+                                        </div>
+
+                                        <!-- Baris Uang Sejumlah (Terbilang) -->
+                                        <div class="flex items-baseline">
+                                            <span class="font-kwitansi italic w-36 shrink-0 pl-2.5 text-slate-900">Uang sejumlah</span>
+                                            <span class="w-4 text-center font-bold">:</span>
+                                            <span class="font-kwitansi-sans italic text-slate-900 flex-1 leading-snug">${escapeHtml(kwTerbilang)}</span>
+                                        </div>
+
+                                        <!-- Baris Untuk Pembayaran -->
+                                        <div class="flex items-start">
+                                            <span class="font-kwitansi italic w-36 shrink-0 pl-2.5 text-slate-900">Untuk pembayaran</span>
+                                            <span class="w-4 text-center font-bold">:</span>
+                                            <div class="flex-1 space-y-1.5">
+                                                <div class="font-kwitansi-sans italic text-slate-900 whitespace-pre-line leading-snug">${escapeHtml(kwUntuk)}</div>
+                                                
+                                                <!-- Sub-baris Rincian & Nominal Kanan -->
+                                                ${kwSubRincian || kwSubNominal > 0 ? `
+                                                <div class="flex justify-between items-baseline pt-0.5">
+                                                    <span class="font-kwitansi-sans italic text-slate-900">${escapeHtml(kwSubRincian)}</span>
+                                                    <div class="font-kwitansi-sans italic font-medium text-slate-950 flex items-center gap-3 shrink-0 ml-4">
+                                                        <span>Rp.</span>
+                                                        <span class="w-24 text-right">${formatRupiah(kwSubNominal || kwNominal, false)}</span>
+                                                    </div>
+                                                </div>` : ''}
+                                            </div>
+                                        </div>
+
+                                        <!-- Baris Jumlah Rp. di sisi kanan -->
+                                        ${showJumlahRow ? `
+                                        <div class="flex justify-end items-center pt-4">
+                                            <div class="flex items-center gap-6 font-kwitansi-sans font-bold italic text-slate-950">
+                                                <span>Jumlah</span>
+                                                <div class="flex items-center gap-3 border-t border-slate-900 pt-1">
+                                                    <span>Rp.</span>
+                                                    <span class="w-24 text-right">${formatRupiah(kwNominal, false)}</span>
+                                                </div>
+                                            </div>
+                                        </div>` : ''}
+                                    </div>
+
+                                    <!-- Bagian Tengah: Kotak Terbilang Rp. (Kiri) & Penerima Pembayaran (Kanan) -->
+                                    <div class="grid grid-cols-12 gap-4 items-end mt-4">
+                                        
+                                        <!-- Kiri: Kotak Garis Ganda Terbilang Rp. -->
+                                        <div class="col-span-6 pb-1">
+                                            <div class="kwitansi-terbilang-box py-1.5 px-2 flex items-center justify-between bg-white/70">
+                                                <span class="font-kwitansi italic font-bold text-sm text-slate-900">Terbilang Rp.</span>
+                                                <span class="font-kwitansi-sans italic font-bold text-base text-slate-950 tracking-tight">
+                                                    Rp. ${formatRupiah(kwNominal, false)},-
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Kanan: Kota, Tanggal & Penerima Pembayaran -->
+                                        <div class="col-span-6 pl-12 sm:pl-20 font-kwitansi text-[13px] text-slate-900">
+                                            <div>
+                                                ${escapeHtml(kwKota)}, ${kwTanggal ? escapeHtml(kwTanggal) : '...................................'}
+                                            </div>
+                                            <div class="mt-0.5">${escapeHtml(kwPenerimaJabatan)}</div>
+                                            <div class="h-14"></div>
+                                            <div class="font-kwitansi-sans font-bold text-slate-950 underline decoration-slate-900 underline-offset-4">
+                                                ${escapeHtml(kwPenerimaNama)}
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                    <!-- Bagian Bawah: Garis Pemisah & Kolom Mengetahui + Lunas Dibayar -->
+                                    ${showApproval ? `
+                                    <div class="mt-2 pt-2 border-t border-slate-900 grid grid-cols-12 gap-4 font-kwitansi text-[13px] text-slate-900">
+                                        <!-- Kiri Bawah: Mengetahui -->
+                                        <div class="col-span-6 pl-4">
+                                            <div>Mengetahui :</div>
+                                            <div>${escapeHtml(kwMengetahuiJabatan)}</div>
+                                            <div class="h-14"></div>
+                                            <div class="font-kwitansi-sans font-bold text-slate-950">
+                                                ${escapeHtml(kwMengetahuiNama)}
+                                            </div>
+                                        </div>
+
+                                        <!-- Kanan Bawah: Lunas dibayar / Bendahara -->
+                                        <div class="col-span-6 pl-12 sm:pl-20">
+                                            <div>Lunas dibayar : ${kwLunasTgl ? escapeHtml(kwLunasTgl) : '.......................'}</div>
+                                            <div>${escapeHtml(kwBendaharaJabatan)}</div>
+                                            <div class="h-14"></div>
+                                            <div class="font-kwitansi-sans font-bold text-slate-950">
+                                                ${escapeHtml(kwBendaharaNama)}
+                                            </div>
+                                        </div>
+                                    </div>` : ''}
+
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // ==========================================
+        // AKSI CETAK, MODAL RESET & TOAST NOTIFIKASI
+        // ==========================================
+        function printDocument() {
+            window.print();
+        }
+
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeReset() {
+            if (appState.mode === 'kwitansi') {
+                document.getElementById('kw-nomor').value = '';
+                document.getElementById('kw-nominal').value = 0;
+                document.getElementById('kw-terbilang').value = 'Nol rupiah';
+                document.getElementById('kw-untuk-pembayaran').value = '';
+                document.getElementById('kw-sub-rincian').value = '';
+                document.getElementById('kw-sub-nominal').value = 0;
+                document.getElementById('kw-penerima-nama').value = '';
+            } else {
+                appState.items = [
+                    { id: Date.now(), name: '', qty: 1, price: 0 }
+                ];
+                document.getElementById('input-discount').value = '';
+                document.getElementById('input-paid').value = '';
+                document.getElementById('input-customer').value = '';
+                setCurrentDateTime();
+                generateInvoiceNumber();
+                renderItemInputs();
+            }
+            
+            updatePreview();
+            closeResetModal();
+            showToast('Siap untuk membuat dokumen baru!', 'info');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgClass = type === 'success' ? 'bg-slate-900 text-white' : 'bg-blue-600 text-white';
+            const iconClass = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-blue-200';
+
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i class="fa-solid ${iconClass}"></i>
+                <span>${escapeHtml(message)}</span>
+            `;
+            
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
