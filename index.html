@@ -255,6 +255,44 @@
                     </div>
                     
                     <div class="space-y-3 bg-white border border-slate-200 p-4 rounded-2xl">
+                        <!-- Kontrol Unggah & Hapus Logo Toko -->
+                        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-xs font-semibold text-slate-700">Logo Toko / Instansi (Opsional)</label>
+                                <div class="flex items-center gap-1.5">
+                                    <input type="file" id="input-store-logo" accept="image/png, image/jpeg, image/svg+xml, image/webp" onchange="handleLogoUpload(event)" class="hidden">
+                                    <button type="button" onclick="document.getElementById('input-store-logo').click()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5 shadow-2xs">
+                                        <i class="fa-solid fa-image text-blue-600"></i>
+                                        <span id="btn-upload-logo-text">Unggah Logo</span>
+                                    </button>
+                                    <button type="button" id="btn-remove-logo" onclick="removeStoreLogo()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 border border-red-200 text-red-600 hover:bg-red-100 transition items-center gap-1" title="Hapus Logo">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                        <span>Hapus</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Pratinjau Mini & Pengaturan Ukuran/Grayscale (Muncul saat logo aktif) -->
+                            <div id="logo-settings-panel" class="hidden pt-2 border-t border-slate-200/80 space-y-2.5">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                                        <img id="logo-mini-preview" src="" alt="Preview Logo" class="max-w-full max-h-full object-contain">
+                                    </div>
+                                    <div class="flex-1 space-y-1">
+                                        <div class="flex justify-between text-[11px] font-medium text-slate-600">
+                                            <span>Ukuran Logo:</span>
+                                            <span id="logo-size-label" class="font-bold text-blue-600">Sedang (48px)</span>
+                                        </div>
+                                        <input type="range" id="input-logo-size" min="28" max="96" step="4" value="48" oninput="updateLogoSettings()" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                                    </div>
+                                </div>
+                                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                                    <input type="checkbox" id="input-logo-grayscale" checked onchange="updateLogoSettings()" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                    <span>Mode Hitam-Putih / Kontras Tinggi (Optimal untuk Struk Thermal)</span>
+                                </label>
+                            </div>
+                        </div>
+
                         <div>
                             <label class="block text-xs font-medium text-slate-700 mb-1">Nama Toko / Usaha *</label>
                             <input type="text" id="input-store-name" oninput="updatePreview()" placeholder="Contoh: TOKO MAJU JAYA" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
@@ -384,6 +422,22 @@
                     </div>
 
                     <div class="space-y-3 bg-white border border-slate-200 p-4 rounded-2xl">
+                        <!-- Kontrol Logo pada Kwitansi (Sinkron dengan Logo Utama) -->
+                        <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-building-columns text-slate-500 text-xs"></i>
+                                <span class="text-xs font-medium text-slate-700">Logo Instansi / Kop:</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="document.getElementById('input-store-logo').click()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+                                    <span id="kw-btn-logo-text">Pilih Logo</span>
+                                </button>
+                                <button type="button" id="kw-btn-remove-logo" onclick="removeStoreLogo()" class="hidden px-2 py-1 rounded-lg text-xs font-semibold bg-red-50 border border-red-200 text-red-600 hover:bg-red-100 transition">
+                                    Hapus
+                                </button>
+                            </div>
+                        </div>
+
                         <div>
                             <label class="block text-xs font-medium text-slate-700 mb-1">Nomor Kwitansi *</label>
                             <input type="text" id="kw-nomor" oninput="updatePreview()" placeholder="Contoh: BOP 2022 NOMOR 05" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
@@ -552,6 +606,9 @@
             mode: 'struk', // 'struk', 'nota', atau 'kwitansi'
             receiptSize: '58', // '58' (mm) atau '80' (mm)
             notaSize: 'a5', // 'a5' atau 'a4'
+            logoDataUrl: '', // Base64 Data URL untuk logo
+            logoSize: 48, // Tinggi logo dalam px
+            logoGrayscale: true, // Filter hitam-putih kontras untuk thermal
             items: [
                 { id: 1, name: 'Kopi Susu Gula Aren', qty: 2, price: 18000 },
                 { id: 2, name: 'Roti Bakar Cokelat Keju', qty: 1, price: 22000 },
@@ -576,7 +633,97 @@
         });
 
         // ==========================================
-        // FUNGSI TERBILANG BAHASA INDONESIA
+        // MANAJEMEN UNGGAH, PENGATURAN & HAPUS LOGO
+        // ==========================================
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast('Harap pilih file gambar (PNG, JPG, SVG, WebP).', 'info');
+                return;
+            }
+
+            // Batasi ukuran mentah 3MB agar localStorage tetap ringan
+            if (file.size > 3 * 1024 * 1024) {
+                showToast('Ukuran gambar maksimal 3MB.', 'info');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                appState.logoDataUrl = e.target.result;
+                syncLogoUI();
+                updatePreview();
+                showToast('Logo berhasil ditambahkan! Klik "Simpan Profil" untuk menyimpan permanen.', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeStoreLogo() {
+            appState.logoDataUrl = '';
+            document.getElementById('input-store-logo').value = '';
+            syncLogoUI();
+            updatePreview();
+            showToast('Logo telah dihapus dari dokumen.', 'info');
+        }
+
+        function updateLogoSettings() {
+            const sizeVal = parseInt(document.getElementById('input-logo-size').value, 10) || 48;
+            const isGray = document.getElementById('input-logo-grayscale').checked;
+
+            appState.logoSize = sizeVal;
+            appState.logoGrayscale = isGray;
+
+            let sizeCategory = 'Sedang';
+            if (sizeVal <= 36) sizeCategory = 'Kecil';
+            else if (sizeVal >= 68) sizeCategory = 'Besar';
+
+            document.getElementById('logo-size-label').textContent = `${sizeCategory} (${sizeVal}px)`;
+            syncLogoUI();
+            updatePreview();
+        }
+
+        function syncLogoUI() {
+            const hasLogo = Boolean(appState.logoDataUrl);
+            const btnRemove = document.getElementById('btn-remove-logo');
+            const btnUploadText = document.getElementById('btn-upload-logo-text');
+            const settingsPanel = document.getElementById('logo-settings-panel');
+            const miniPreview = document.getElementById('logo-mini-preview');
+
+            // Tombol sinkron di tab Kwitansi
+            const kwBtnText = document.getElementById('kw-btn-logo-text');
+            const kwBtnRemove = document.getElementById('kw-btn-remove-logo');
+
+            if (hasLogo) {
+                btnRemove.classList.remove('hidden');
+                btnRemove.classList.add('inline-flex');
+                btnUploadText.textContent = 'Ganti Logo';
+                settingsPanel.classList.remove('hidden');
+                miniPreview.src = appState.logoDataUrl;
+                miniPreview.style.filter = appState.logoGrayscale ? 'grayscale(100%) contrast(125%)' : 'none';
+
+                if (kwBtnText) kwBtnText.textContent = 'Ganti Logo';
+                if (kwBtnRemove) kwBtnRemove.classList.remove('hidden');
+            } else {
+                btnRemove.classList.add('hidden');
+                btnRemove.classList.remove('inline-flex');
+                btnUploadText.textContent = 'Unggah Logo';
+                settingsPanel.classList.add('hidden');
+                miniPreview.src = '';
+
+                if (kwBtnText) kwBtnText.textContent = 'Pilih Logo';
+                if (kwBtnRemove) kwBtnRemove.classList.add('hidden');
+            }
+
+            // Pastikan slider & checkbox mencerminkan state saat ini
+            document.getElementById('input-logo-size').value = appState.logoSize;
+            document.getElementById('input-logo-grayscale').checked = appState.logoGrayscale;
+        }
+
+        // ==========================================
+        // KONVERSI ANGKA KE TERBILANG INDONESIA
         // ==========================================
         function angkaKeTerbilang(nilai) {
             const angka = Math.floor(Math.abs(Number(nilai) || 0));
@@ -673,10 +820,17 @@
                 address: document.getElementById('input-store-address').value,
                 phone: document.getElementById('input-store-phone').value,
                 cashier: document.getElementById('input-cashier').value,
-                footerNote: document.getElementById('input-footer-note').value
+                footerNote: document.getElementById('input-footer-note').value,
+                logoDataUrl: appState.logoDataUrl,
+                logoSize: appState.logoSize,
+                logoGrayscale: appState.logoGrayscale
             };
-            localStorage.setItem('nota_struk_store_profile', JSON.stringify(profile));
-            showToast('Profil toko berhasil disimpan!', 'success');
+            try {
+                localStorage.setItem('nota_struk_store_profile', JSON.stringify(profile));
+                showToast('Profil toko & logo berhasil disimpan!', 'success');
+            } catch (e) {
+                showToast('Gagal menyimpan logo (ukuran file terlalu besar untuk penyimpanan browser).', 'info');
+            }
         }
 
         function loadStoreProfile() {
@@ -689,6 +843,18 @@
                     document.getElementById('input-store-phone').value = profile.phone || '';
                     document.getElementById('input-cashier').value = profile.cashier || '';
                     document.getElementById('input-footer-note').value = profile.footerNote || '';
+                    
+                    if (profile.logoDataUrl) {
+                        appState.logoDataUrl = profile.logoDataUrl;
+                    }
+                    if (profile.logoSize) {
+                        appState.logoSize = profile.logoSize;
+                    }
+                    if (typeof profile.logoGrayscale === 'boolean') {
+                        appState.logoGrayscale = profile.logoGrayscale;
+                    }
+                    syncLogoUI();
+                    updateLogoSettings();
                     return;
                 } catch (e) {
                     console.error('Gagal memuat profil toko', e);
@@ -699,6 +865,7 @@
             document.getElementById('input-store-phone').value = '0812-3456-7890';
             document.getElementById('input-cashier').value = 'Budi (Kasir 1)';
             document.getElementById('input-footer-note').value = 'Terima kasih atas kunjungan Anda! Simpan struk ini sebagai bukti pembayaran yang sah.';
+            syncLogoUI();
         }
 
         function saveKwitansiProfile() {
@@ -1010,6 +1177,10 @@
 
                 previewArea.innerHTML = `
                     <div class="text-center pb-3 receipt-dashed">
+                        ${appState.logoDataUrl ? `
+                        <div class="flex justify-center mb-2">
+                            <img src="${appState.logoDataUrl}" alt="Logo Toko" style="max-height: ${appState.logoSize}px; ${appState.logoGrayscale ? 'filter: grayscale(100%) contrast(130%);' : ''}" class="max-w-[75%] object-contain mx-auto">
+                        </div>` : ''}
                         <div class="font-bold ${is58 ? 'text-sm' : 'text-base'} uppercase tracking-tight text-slate-950">${escapeHtml(storeName)}</div>
                         <div class="mt-1 text-slate-700 whitespace-pre-line">${escapeHtml(storeAddress)}</div>
                         ${storePhone ? `<div class="mt-0.5 text-slate-700">Telp: ${escapeHtml(storePhone)}</div>` : ''}
@@ -1123,10 +1294,16 @@
 
                 previewArea.innerHTML = `
                     <div class="flex flex-col sm:flex-row justify-between items-start gap-4 pb-5 border-b-2 border-slate-800">
-                        <div class="space-y-1 max-w-md">
-                            <h1 class="${isA5 ? 'text-lg' : 'text-2xl'} font-bold tracking-tight text-slate-950 uppercase">${escapeHtml(storeName)}</h1>
-                            <p class="text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(storeAddress)}</p>
-                            ${storePhone ? `<p class="text-slate-600 font-medium">Telp / WA: ${escapeHtml(storePhone)}</p>` : ''}
+                        <div class="flex items-start gap-3.5 max-w-md">
+                            ${appState.logoDataUrl ? `
+                            <div class="shrink-0 flex items-center justify-center pt-0.5">
+                                <img src="${appState.logoDataUrl}" alt="Logo Toko" style="height: ${Math.max(44, appState.logoSize + 10)}px; ${appState.logoGrayscale ? 'filter: grayscale(100%) contrast(120%);' : ''}" class="w-auto max-w-[110px] object-contain">
+                            </div>` : ''}
+                            <div class="space-y-1">
+                                <h1 class="${isA5 ? 'text-lg' : 'text-2xl'} font-bold tracking-tight text-slate-950 uppercase">${escapeHtml(storeName)}</h1>
+                                <p class="text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(storeAddress)}</p>
+                                ${storePhone ? `<p class="text-slate-600 font-medium">Telp / WA: ${escapeHtml(storePhone)}</p>` : ''}
+                            </div>
                         </div>
                         <div class="sm:text-right space-y-1 bg-slate-50 sm:bg-transparent p-3 sm:p-0 rounded-xl w-full sm:w-auto border sm:border-none border-slate-200">
                             <div class="inline-block px-3 py-1 bg-slate-900 text-white font-bold tracking-wider uppercase rounded text-xs mb-1">
@@ -1280,17 +1457,18 @@
 
                                 <!-- Bingkai Utama Kwitansi -->
                                 <div class="border-2 border-slate-900 p-4 sm:p-5 flex-1 flex flex-col justify-between">
-                                    
-                                    <!-- Bagian Atas: Nomor, Telah Terima Dari, Uang Sejumlah, Untuk Pembayaran -->
-                                    <div class="space-y-2.5 text-[13.5px]">
-                                        
-                                        <!-- Baris Nomor dalam Kotak Berbingkai -->
-                                        <div class="flex items-center">
+                                        <!-- Baris Nomor dalam Kotak Berbingkai + Logo Opsional di Kanan Atas -->
+                                        <div class="flex items-center justify-between gap-4">
                                             <div class="inline-flex items-center border border-slate-900 px-2.5 py-1 bg-white/80 min-w-[330px]">
                                                 <span class="font-kwitansi italic w-32 shrink-0 text-slate-900">Nomor</span>
                                                 <span class="w-4 text-center font-bold">:</span>
                                                 <span class="font-kwitansi-sans font-bold tracking-wide text-slate-950 uppercase">${escapeHtml(kwNomor)}</span>
                                             </div>
+                                            ${appState.logoDataUrl ? `
+                                            <div class="shrink-0">
+                                                <img src="${appState.logoDataUrl}" alt="Logo Instansi" style="max-height: ${Math.min(54, appState.logoSize)}px; ${appState.logoGrayscale ? 'filter: grayscale(100%) contrast(120%);' : ''}" class="w-auto max-w-[120px] object-contain">
+                                            </div>` : ''}
+                                        </div>
                                         </div>
 
                                         <!-- Baris Telah Terima Dari -->
