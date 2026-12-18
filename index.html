@@ -524,7 +524,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-xs font-medium text-slate-700 mb-1">Nama Penerima *</label>
-                                    <input type="text" id="kw-penerima-nama" oninput="updatePreview()" placeholder="Abdul Khohar" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <input type="text" id="kw-penerima-nama" oninput="updatePreview()" placeholder="Ninda larasati" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
                                 </div>
                             </div>
                         </div>
@@ -536,11 +536,11 @@
                                 <div class="grid grid-cols-2 gap-3">
                                     <div>
                                         <label class="block text-xs font-medium text-slate-700 mb-1">Jabatan Mengetahui</label>
-                                        <input type="text" id="kw-mengetahui-jabatan" oninput="updatePreview()" placeholder="Kepala TPQ Nurul 'Amal" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                                        <input type="text" id="kw-mengetahui-jabatan" oninput="updatePreview()" placeholder="Kepala PKBM Darunnajah" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
                                     </div>
                                     <div>
                                         <label class="block text-xs font-medium text-slate-700 mb-1">Nama Pejabat</label>
-                                        <input type="text" id="kw-mengetahui-nama" oninput="updatePreview()" placeholder="Supriadi, S.Pt" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                                        <input type="text" id="kw-mengetahui-nama" oninput="updatePreview()" placeholder="khusaini, S.Ag" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
                                     </div>
                                 </div>
                             </div>
@@ -887,8 +887,8 @@
                 try {
                     const p = JSON.parse(saved);
                     document.getElementById('kw-kota').value = p.kota || 'Sidoarjo';
-                    document.getElementById('kw-terima-dari').value = p.terimaDari || "PKBM Darunnajah 'Amal";
-                    document.getElementById('kw-mengetahui-jabatan').value = p.mengetahuiJabatan || "Kepala PKBM Darunnajah 'Amal";
+                    document.getElementById('kw-terima-dari').value = p.terimaDari || "PKBM Darunnajah";
+                    document.getElementById('kw-mengetahui-jabatan').value = p.mengetahuiJabatan || "Kepala PKBM Darunnajah";
                     document.getElementById('kw-mengetahui-nama').value = p.mengetahuiNama || 'Khusaini, S.Ag';
                     document.getElementById('kw-bendahara-jabatan').value = p.bendaharaJabatan || 'Bendahara';
                     document.getElementById('kw-bendahara-nama').value = p.bendaharaNama || 'Sefti Wahyu U';
@@ -907,13 +907,13 @@
             document.getElementById('kw-sub-rincian').value = '@250.000/bln selama x 10 Bulan';
             document.getElementById('kw-sub-nominal').value = 2375000;
             document.getElementById('kw-penerima-jabatan').value = 'Penerima Pembayaran,';
-            document.getElementById('kw-penerima-nama').value = 'Abdul Khohar';
+            document.getElementById('kw-penerima-nama').value = 'Ninda Larasati';
 
             if (!keepSavedOfficials) {
-                document.getElementById('kw-terima-dari').value = "PKBM Darunnajah 'Amal";
+                document.getElementById('kw-terima-dari').value = "PKBM Darunnajah";
                 document.getElementById('kw-kota').value = 'Sidoarjo';
                 document.getElementById('kw-tanggal').value = '';
-                document.getElementById('kw-mengetahui-jabatan').value = "Kepala PKBM Darunnajah 'Amal";
+                document.getElementById('kw-mengetahui-jabatan').value = "Kepala PKBM Darunnajah";
                 document.getElementById('kw-mengetahui-nama').value = 'Khusaini, S.Ag';
                 document.getElementById('kw-lunas-tgl').value = '';
                 document.getElementById('kw-bendahara-jabatan').value = 'Bendahara';
