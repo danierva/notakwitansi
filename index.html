@@ -610,9 +610,9 @@
             logoSize: 48, // Tinggi logo dalam px
             logoGrayscale: true, // Filter hitam-putih kontras untuk thermal
             items: [
-                { id: 1, name: 'Kopi Susu Gula Aren', qty: 2, price: 18000 },
-                { id: 2, name: 'Roti Bakar Cokelat Keju', qty: 1, price: 22000 },
-                { id: 3, name: 'Air Mineral 600ml', qty: 2, price: 5000 }
+                { id: 1, name: 'Seragam Olahraga', qty: 2, price: 100000 },
+                { id: 2, name: 'Baju pramuka', qty: 1, price: 122000 },
+                { id: 3, name: 'hasduk', qty: 2, price: 15000 }
             ]
         };
 
@@ -860,10 +860,10 @@
                     console.error('Gagal memuat profil toko', e);
                 }
             }
-            document.getElementById('input-store-name').value = 'KEDAI KOPI NUSANTARA';
-            document.getElementById('input-store-address').value = 'Jl. Tunjungan No. 88, Genteng, Surabaya';
+            document.getElementById('input-store-name').value = 'Toko Mi Darun Najah';
+            document.getElementById('input-store-address').value = 'Jl. Pattimura 3 Kletek kec Taman';
             document.getElementById('input-store-phone').value = '0812-3456-7890';
-            document.getElementById('input-cashier').value = 'Budi (Kasir 1)';
+            document.getElementById('input-cashier').value = 'Muniv (Kasir 1)';
             document.getElementById('input-footer-note').value = 'Terima kasih atas kunjungan Anda! Simpan struk ini sebagai bukti pembayaran yang sah.';
             syncLogoUI();
         }
@@ -886,12 +886,12 @@
             if (saved) {
                 try {
                     const p = JSON.parse(saved);
-                    document.getElementById('kw-kota').value = p.kota || 'Kediri';
-                    document.getElementById('kw-terima-dari').value = p.terimaDari || "TPQ Nurul 'Amal";
-                    document.getElementById('kw-mengetahui-jabatan').value = p.mengetahuiJabatan || "Kepala TPQ Nurul 'Amal";
-                    document.getElementById('kw-mengetahui-nama').value = p.mengetahuiNama || 'Supriadi, S.Pt';
+                    document.getElementById('kw-kota').value = p.kota || 'Sidoarjo';
+                    document.getElementById('kw-terima-dari').value = p.terimaDari || "PKBM Darunnajah 'Amal";
+                    document.getElementById('kw-mengetahui-jabatan').value = p.mengetahuiJabatan || "Kepala PKBM Darunnajah 'Amal";
+                    document.getElementById('kw-mengetahui-nama').value = p.mengetahuiNama || 'Khusaini, S.Ag';
                     document.getElementById('kw-bendahara-jabatan').value = p.bendaharaJabatan || 'Bendahara';
-                    document.getElementById('kw-bendahara-nama').value = p.bendaharaNama || 'Nihayah Nurul Habibah';
+                    document.getElementById('kw-bendahara-nama').value = p.bendaharaNama || 'Sefti Wahyu U';
                     loadSampleKwitansi(true);
                     return;
                 } catch (e) {}
@@ -910,14 +910,14 @@
             document.getElementById('kw-penerima-nama').value = 'Abdul Khohar';
 
             if (!keepSavedOfficials) {
-                document.getElementById('kw-terima-dari').value = "TPQ Nurul 'Amal";
-                document.getElementById('kw-kota').value = 'Kediri';
+                document.getElementById('kw-terima-dari').value = "PKBM Darunnajah 'Amal";
+                document.getElementById('kw-kota').value = 'Sidoarjo';
                 document.getElementById('kw-tanggal').value = '';
-                document.getElementById('kw-mengetahui-jabatan').value = "Kepala TPQ Nurul 'Amal";
-                document.getElementById('kw-mengetahui-nama').value = 'Supriadi, S.Pt';
+                document.getElementById('kw-mengetahui-jabatan').value = "Kepala PKBM Darunnajah 'Amal";
+                document.getElementById('kw-mengetahui-nama').value = 'Khusaini, S.Ag';
                 document.getElementById('kw-lunas-tgl').value = '';
                 document.getElementById('kw-bendahara-jabatan').value = 'Bendahara';
-                document.getElementById('kw-bendahara-nama').value = 'Nihayah Nurul Habibah';
+                document.getElementById('kw-bendahara-nama').value = 'Sefti Wahyu U';
             }
             updatePreview();
         }
