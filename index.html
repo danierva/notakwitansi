@@ -506,7 +506,7 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 mb-1">Kota Penerbit</label>
-                                <input type="text" id="kw-kota" oninput="updatePreview()" placeholder="Kediri" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                                <input type="text" id="kw-kota" oninput="updatePreview()" placeholder="Sidoarjo" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 mb-1">Tanggal (Kosong = titik-titik)</label>
@@ -524,7 +524,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-xs font-medium text-slate-700 mb-1">Nama Penerima *</label>
-                                    <input type="text" id="kw-penerima-nama" oninput="updatePreview()" placeholder="Ninda larasati" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <input type="text" id="kw-penerima-nama" oninput="updatePreview()" placeholder="Ninda Larasati" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
                                 </div>
                             </div>
                         </div>
@@ -540,7 +540,7 @@
                                     </div>
                                     <div>
                                         <label class="block text-xs font-medium text-slate-700 mb-1">Nama Pejabat</label>
-                                        <input type="text" id="kw-mengetahui-nama" oninput="updatePreview()" placeholder="khusaini, S.Ag" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                                        <input type="text" id="kw-mengetahui-nama" oninput="updatePreview()" placeholder="Khusaini S.Ag" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
                                     </div>
                                 </div>
                             </div>
@@ -558,7 +558,7 @@
                                     </div>
                                     <div>
                                         <label class="block text-xs font-medium text-slate-700 mb-1">Nama Bendahara</label>
-                                        <input type="text" id="kw-bendahara-nama" oninput="updatePreview()" placeholder="Nihayah Nurul Habibah" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                                        <input type="text" id="kw-bendahara-nama" oninput="updatePreview()" placeholder="Ninda Larasati" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
                                     </div>
                                 </div>
                             </div>
@@ -610,9 +610,9 @@
             logoSize: 48, // Tinggi logo dalam px
             logoGrayscale: true, // Filter hitam-putih kontras untuk thermal
             items: [
-                { id: 1, name: 'Seragam Olahraga', qty: 2, price: 100000 },
-                { id: 2, name: 'Baju pramuka', qty: 1, price: 122000 },
-                { id: 3, name: 'hasduk', qty: 2, price: 15000 }
+                { id: 1, name: 'Seragam olahraga', qty: 2, price: 108000 },
+                { id: 2, name: 'Baju Pramuka 1 stel', qty: 1, price: 122000 },
+                { id: 3, name: 'Hasduk', qty: 2, price: 15000 }
             ]
         };
 
@@ -860,10 +860,10 @@
                     console.error('Gagal memuat profil toko', e);
                 }
             }
-            document.getElementById('input-store-name').value = 'Toko Mi Darun Najah';
-            document.getElementById('input-store-address').value = 'Jl. Pattimura 3 Kletek kec Taman';
+            document.getElementById('input-store-name').value = 'TOKO DARUN NAJAH';
+            document.getElementById('input-store-address').value = 'Jl. Pattimura 3 Kletek Kec Taman';
             document.getElementById('input-store-phone').value = '0812-3456-7890';
-            document.getElementById('input-cashier').value = 'Muniv (Kasir 1)';
+            document.getElementById('input-cashier').value = 'Jasmine (Kasir 1)';
             document.getElementById('input-footer-note').value = 'Terima kasih atas kunjungan Anda! Simpan struk ini sebagai bukti pembayaran yang sah.';
             syncLogoUI();
         }
@@ -888,10 +888,10 @@
                     const p = JSON.parse(saved);
                     document.getElementById('kw-kota').value = p.kota || 'Sidoarjo';
                     document.getElementById('kw-terima-dari').value = p.terimaDari || "PKBM Darunnajah";
-                    document.getElementById('kw-mengetahui-jabatan').value = p.mengetahuiJabatan || "Kepala PKBM Darunnajah";
+                    document.getElementById('kw-mengetahui-jabatan').value = p.mengetahuiJabatan || "PKBM Darunnajah";
                     document.getElementById('kw-mengetahui-nama').value = p.mengetahuiNama || 'Khusaini, S.Ag';
                     document.getElementById('kw-bendahara-jabatan').value = p.bendaharaJabatan || 'Bendahara';
-                    document.getElementById('kw-bendahara-nama').value = p.bendaharaNama || 'Sefti Wahyu U';
+                    document.getElementById('kw-bendahara-nama').value = p.bendaharaNama || 'Sefti Wahyu Utami';
                     loadSampleKwitansi(true);
                     return;
                 } catch (e) {}
@@ -913,11 +913,11 @@
                 document.getElementById('kw-terima-dari').value = "PKBM Darunnajah";
                 document.getElementById('kw-kota').value = 'Sidoarjo';
                 document.getElementById('kw-tanggal').value = '';
-                document.getElementById('kw-mengetahui-jabatan').value = "Kepala PKBM Darunnajah";
+                document.getElementById('kw-mengetahui-jabatan').value = "PKBM Darunnajah";
                 document.getElementById('kw-mengetahui-nama').value = 'Khusaini, S.Ag';
                 document.getElementById('kw-lunas-tgl').value = '';
                 document.getElementById('kw-bendahara-jabatan').value = 'Bendahara';
-                document.getElementById('kw-bendahara-nama').value = 'Sefti Wahyu U';
+                document.getElementById('kw-bendahara-nama').value = 'Sefti wahyu U';
             }
             updatePreview();
         }
@@ -1412,7 +1412,7 @@
                 const kwSubRincian = document.getElementById('kw-sub-rincian').value.trim();
                 const kwSubNominal = parseFloat(document.getElementById('kw-sub-nominal').value) || 0;
 
-                const kwKota = document.getElementById('kw-kota').value.trim() || 'Kediri';
+                const kwKota = document.getElementById('kw-kota').value.trim() || 'Sidoarjo';
                 const kwTanggal = document.getElementById('kw-tanggal').value.trim();
                 const kwPenerimaJabatan = document.getElementById('kw-penerima-jabatan').value.trim() || 'Penerima Pembayaran,';
                 const kwPenerimaNama = document.getElementById('kw-penerima-nama').value.trim() || '....................';
@@ -1456,10 +1456,13 @@
                                 </div>
 
                                 <!-- Bingkai Utama Kwitansi -->
-                                <div class="border-2 border-slate-900 p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                                <div class="border-2 border-slate-900 p-4 sm:p-5 flex-1 flex flex-col justify-between bg-white/90">
+                                    
+                                    <!-- Bagian Atas: Nomor, Penerima, Terbilang, Keterangan -->
+                                    <div class="space-y-3 text-[13px] leading-snug">
                                         <!-- Baris Nomor dalam Kotak Berbingkai + Logo Opsional di Kanan Atas -->
-                                        <div class="flex items-center justify-between gap-4">
-                                            <div class="inline-flex items-center border border-slate-900 px-2.5 py-1 bg-white/80 min-w-[330px]">
+                                        <div class="flex items-center justify-between gap-4 pb-1">
+                                            <div class="inline-flex items-center border border-slate-900 px-3 py-1.5 bg-white min-w-[330px]">
                                                 <span class="font-kwitansi italic w-32 shrink-0 text-slate-900">Nomor</span>
                                                 <span class="w-4 text-center font-bold">:</span>
                                                 <span class="font-kwitansi-sans font-bold tracking-wide text-slate-950 uppercase">${escapeHtml(kwNomor)}</span>
@@ -1469,20 +1472,19 @@
                                                 <img src="${appState.logoDataUrl}" alt="Logo Instansi" style="max-height: ${Math.min(54, appState.logoSize)}px; ${appState.logoGrayscale ? 'filter: grayscale(100%) contrast(120%);' : ''}" class="w-auto max-w-[120px] object-contain">
                                             </div>` : ''}
                                         </div>
-                                        </div>
 
                                         <!-- Baris Telah Terima Dari -->
                                         <div class="flex items-baseline pt-1">
                                             <span class="font-kwitansi italic w-36 shrink-0 pl-2.5 text-slate-900">Telah terima dari</span>
                                             <span class="w-4 text-center font-bold">:</span>
-                                            <span class="font-kwitansi-sans font-bold text-slate-950 flex-1">${escapeHtml(kwTerimaDari)}</span>
+                                            <span class="font-kwitansi-sans font-bold text-slate-950 flex-1 border-b border-dotted border-slate-400 pb-0.5">${escapeHtml(kwTerimaDari)}</span>
                                         </div>
 
                                         <!-- Baris Uang Sejumlah (Terbilang) -->
                                         <div class="flex items-baseline">
                                             <span class="font-kwitansi italic w-36 shrink-0 pl-2.5 text-slate-900">Uang sejumlah</span>
                                             <span class="w-4 text-center font-bold">:</span>
-                                            <span class="font-kwitansi-sans italic text-slate-900 flex-1 leading-snug">${escapeHtml(kwTerbilang)}</span>
+                                            <span class="font-kwitansi-sans italic text-slate-900 flex-1 leading-snug border-b border-dotted border-slate-400 pb-0.5">${escapeHtml(kwTerbilang)}</span>
                                         </div>
 
                                         <!-- Baris Untuk Pembayaran -->
@@ -1490,7 +1492,7 @@
                                             <span class="font-kwitansi italic w-36 shrink-0 pl-2.5 text-slate-900">Untuk pembayaran</span>
                                             <span class="w-4 text-center font-bold">:</span>
                                             <div class="flex-1 space-y-1.5">
-                                                <div class="font-kwitansi-sans italic text-slate-900 whitespace-pre-line leading-snug">${escapeHtml(kwUntuk)}</div>
+                                                <div class="font-kwitansi-sans italic text-slate-900 whitespace-pre-line leading-snug border-b border-dotted border-slate-400 pb-1">${escapeHtml(kwUntuk)}</div>
                                                 
                                                 <!-- Sub-baris Rincian & Nominal Kanan -->
                                                 ${kwSubRincian || kwSubNominal > 0 ? `
@@ -1506,7 +1508,7 @@
 
                                         <!-- Baris Jumlah Rp. di sisi kanan -->
                                         ${showJumlahRow ? `
-                                        <div class="flex justify-end items-center pt-4">
+                                        <div class="flex justify-end items-center pt-3">
                                             <div class="flex items-center gap-6 font-kwitansi-sans font-bold italic text-slate-950">
                                                 <span>Jumlah</span>
                                                 <div class="flex items-center gap-3 border-t border-slate-900 pt-1">
@@ -1518,7 +1520,7 @@
                                     </div>
 
                                     <!-- Bagian Tengah: Kotak Terbilang Rp. (Kiri) & Penerima Pembayaran (Kanan) -->
-                                    <div class="grid grid-cols-12 gap-4 items-end mt-4">
+                                    <div class="grid grid-cols-12 gap-4 items-end mt-5">
                                         
                                         <!-- Kiri: Kotak Garis Ganda Terbilang Rp. -->
                                         <div class="col-span-6 pb-1">
@@ -1546,7 +1548,7 @@
 
                                     <!-- Bagian Bawah: Garis Pemisah & Kolom Mengetahui + Lunas Dibayar -->
                                     ${showApproval ? `
-                                    <div class="mt-2 pt-2 border-t border-slate-900 grid grid-cols-12 gap-4 font-kwitansi text-[13px] text-slate-900">
+                                    <div class="mt-4 pt-3 border-t border-slate-900 grid grid-cols-12 gap-4 font-kwitansi text-[13px] text-slate-900">
                                         <!-- Kiri Bawah: Mengetahui -->
                                         <div class="col-span-6 pl-4">
                                             <div>Mengetahui :</div>
